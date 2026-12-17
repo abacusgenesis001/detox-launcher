@@ -181,9 +181,7 @@ fun AppNavigation(viewModel: LauncherViewModel) {
             title = { Text("Enable Screen Time Tracking", color = TextPrimary) },
             text = {
                 Text(
-                    text = "Android requires special Usage Access permission to display your live Daily Screen Time and Time Away from Phone.
-
-Tap 'Grant Usage Access', select Detox Launcher, and toggle Permit usage access ON.",
+                    text = "Android requires special Usage Access permission to display your live Daily Screen Time and Time Away from Phone. Tap 'Grant Usage Access', select Detox Launcher, and toggle Permit usage access ON.",
                     color = TextSecondary,
                     fontSize = 14.sp
                 )
