@@ -1,17 +1,17 @@
-# Minimalist Detox Launcher
+# Minimalist Detox Launcher (v4)
 
 An AMOLED-black Android minimalist launcher built with Kotlin and Jetpack Compose, featuring:
-- **Home Screen**: Clock & date header, Daily Screen Time progress bar, Digital Detox Away Timer (tracks time spent away from the phone), 8-item vertical favorites list, and a right-edge Niagara-style A–Z app scrubber.
-- **Tasks Screen**: `TODAY'S PLAN` and `INBOX` tabs, categorized task rows with completion toggles, floating `+ AddTask` pill button, and a persistent bottom navigation bar (`Tasks`, `Home`, `Calendar`, `Settings`).
+- **Launch-Time Permission Prompts**: Requests `READ_CALENDAR` via system dialog and prompts for **Usage Access** on first launch so Screen Time works immediately.
+- **Accurate Daily Screen Time**: Uses Android `UsageEvents` (`queryEvents`) from local midnight to now, with automatic fallback to `queryAndAggregateUsageStats`, and refreshes on resume.
+- **Live Away Timer**: Tracks real screen-off time using a system `ACTION_SCREEN_OFF` / `ACTION_SCREEN_ON` broadcast receiver (persisted across sessions) and displays both your last offline streak and total screen-off time today.
+- **Home Screen**: Clock & date header, Daily Screen Time card, Away Timer card, customizable 8-item pinned favorites list, and a right-edge Niagara-style A–Z app scrubber.
+- **Tasks & Calendar Screens**: `TODAY'S PLAN` / `INBOX` tasks and monthly AMOLED calendar with local events + device calendar sync.
 
-## How to Build the APK on GitHub (No Android Studio Required)
-
-1. Unzip `minimalist-detox-launcher.zip` on your computer.
-2. Create a new repository on [GitHub](https://github.com/new) (e.g., `minimalist-detox-launcher`).
-3. Upload all extracted files and folders (make sure the `.github/workflows/android-apk.yml` folder is included) to the `main` branch.
-4. Go to the **Actions** tab in your GitHub repository.
-5. Click on the **Build Android Debug APK** workflow (it runs automatically on push, or click **Run workflow**).
-6. Once the build completes (usually 2–4 minutes), open the completed run and download **`minimalist-detox-launcher-debug-apk`** under **Artifacts**.
-7. Unzip the downloaded artifact and install `app-debug.apk` on your Android device.
-
-> **Note:** To enable live Daily Screen Time tracking, grant **Usage Access** permission when prompted in the app's Settings tab (`Settings -> Apps -> Special app access -> Usage access`).
+## How to Update Your Existing GitHub Repo
+Replace these 6 files in your repository (or upload the extracted `app` folder):
+1. `app/build.gradle.kts` *(version `1.3.0`)*
+2. `app/src/main/java/com/detox/launcher/data/UsageStatsHelper.kt`
+3. `app/src/main/java/com/detox/launcher/viewmodel/LauncherViewModel.kt`
+4. `app/src/main/java/com/detox/launcher/ui/HomeScreen.kt`
+5. `app/src/main/java/com/detox/launcher/ui/AppNavigation.kt`
+6. `app/src/main/java/com/detox/launcher/MainActivity.kt`
