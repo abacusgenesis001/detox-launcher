@@ -1,5 +1,8 @@
 package com.detox.launcher.ui
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -9,7 +12,6 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -30,6 +32,37 @@ fun AppNavigation(viewModel: LauncherViewModel) {
     val uiState by viewModel.uiState.collectAsState()
     var currentDest by remember { mutableStateOf(BottomDest.HOME) }
     val context = LocalContext.current
+
+    var showUsagePrompt by remember { mutableStateOf(false) }
+    var hasPromptedOnLaunch by remember { mutableStateOf(false) }
+
+    val calendarPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) {
+        viewModel.refreshAll()
+        if (!UsageStatsHelper.hasUsageStatsPermission(context)) {
+            showUsagePrompt = true
+        }
+    }
+
+    // Automatically request required permissions on launch
+    LaunchedEffect(Unit) {
+        if (!hasPromptedOnLaunch) {
+            hasPromptedOnLaunch = true
+            if (!uiState.hasCalendarPermission) {
+                calendarPermissionLauncher.launch(Manifest.permission.READ_CALENDAR)
+            } else if (!uiState.hasUsagePermission) {
+                showUsagePrompt = true
+            }
+        }
+    }
+
+    // Auto-dismiss Usage Access dialog once granted
+    LaunchedEffect(uiState.hasUsagePermission) {
+        if (uiState.hasUsagePermission) {
+            showUsagePrompt = false
+        }
+    }
 
     Scaffold(
         containerColor = AmoledBlack,
@@ -72,6 +105,9 @@ fun AppNavigation(viewModel: LauncherViewModel) {
                 BottomDest.HOME -> HomeScreen(
                     uiState = uiState,
                     onAppClick = { viewModel.launchApp(it) },
+                    onToggleFavorite = { viewModel.toggleFavorite(it) },
+                    onRequestUsageAccess = { UsageStatsHelper.openUsageAccessSettings(context) },
+                    onRefreshMetrics = { viewModel.refreshAll() },
                     onOpenTasks = { currentDest = BottomDest.TASKS }
                 )
                 BottomDest.TASKS -> TasksScreen(
@@ -79,14 +115,14 @@ fun AppNavigation(viewModel: LauncherViewModel) {
                     onToggleTask = { viewModel.toggleTask(it) },
                     onAddTask = { title, sub, tab -> viewModel.addTask(title, sub, tab) }
                 )
-                BottomDest.CALENDAR -> Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(AmoledBlack),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("Calendar view coming soon", color = TextSecondary)
-                }
+                BottomDest.CALENDAR -> CalendarScreen(
+                    uiState = uiState,
+                    onMonthChanged = { viewModel.loadCalendarMonth(it) },
+                    onAddEvent = { title, dateIso, timeLabel, notes ->
+                        viewModel.addLocalCalendarEvent(title, dateIso, timeLabel, notes)
+                    },
+                    onDeleteEvent = { viewModel.deleteLocalCalendarEvent(it) }
+                )
                 BottomDest.SETTINGS -> Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -97,9 +133,9 @@ fun AppNavigation(viewModel: LauncherViewModel) {
                     Text("Settings", color = TextPrimary, fontSize = 22.sp)
                     Text(
                         text = if (uiState.hasUsagePermission)
-                            "Usage Access: Granted"
+                            "Usage Access (Screen Time): Granted"
                         else
-                            "Usage Access: Not Granted (Required for live Daily Screen Time)",
+                            "Usage Access (Screen Time): Not Granted",
                         color = if (uiState.hasUsagePermission) CheckGreen else TextSecondary,
                         fontSize = 14.sp
                     )
@@ -107,10 +143,66 @@ fun AppNavigation(viewModel: LauncherViewModel) {
                         onClick = { UsageStatsHelper.openUsageAccessSettings(context) },
                         colors = ButtonDefaults.buttonColors(containerColor = PillDark)
                     ) {
-                        Text("Open Usage Access Settings", color = TextPrimary)
+                        Text(
+                            text = if (uiState.hasUsagePermission) "Manage Usage Access" else "Grant Usage Access",
+                            color = TextPrimary
+                        )
+                    }
+
+                    HorizontalDivider(color = DividerDark)
+
+                    Text(
+                        text = if (uiState.hasCalendarPermission)
+                            "Calendar Sync: Granted"
+                        else
+                            "Calendar Sync: Not Granted",
+                        color = if (uiState.hasCalendarPermission) CheckGreen else TextSecondary,
+                        fontSize = 14.sp
+                    )
+                    if (!uiState.hasCalendarPermission) {
+                        Button(
+                            onClick = {
+                                calendarPermissionLauncher.launch(Manifest.permission.READ_CALENDAR)
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = PillDark)
+                        ) {
+                            Text("Grant Calendar Permission", color = TextPrimary)
+                        }
                     }
                 }
             }
         }
+    }
+
+    if (showUsagePrompt && !uiState.hasUsagePermission) {
+        AlertDialog(
+            onDismissRequest = { showUsagePrompt = false },
+            containerColor = CardDark,
+            title = { Text("Enable Screen Time Tracking", color = TextPrimary) },
+            text = {
+                Text(
+                    text = "Android requires special Usage Access permission to display your live Daily Screen Time and Time Away from Phone.
+
+Tap 'Grant Usage Access', select Detox Launcher, and toggle Permit usage access ON.",
+                    color = TextSecondary,
+                    fontSize = 14.sp
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showUsagePrompt = false
+                        UsageStatsHelper.openUsageAccessSettings(context)
+                    }
+                ) {
+                    Text("Grant Usage Access", color = AccentBlue)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showUsagePrompt = false }) {
+                    Text("Later", color = TextSecondary)
+                }
+            }
+        )
     }
 }

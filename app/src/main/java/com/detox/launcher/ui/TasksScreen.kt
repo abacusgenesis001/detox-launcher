@@ -49,7 +49,6 @@ fun TasksScreen(
             .background(AmoledBlack)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Header
             Text(
                 text = "DAILY TASKS - $dateHeader",
                 color = TextPrimary,
@@ -59,7 +58,6 @@ fun TasksScreen(
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 12.dp)
             )
 
-            // Two-Tab Row: TODAY'S PLAN | INBOX (n)
             val tabIndex = if (selectedTab == TaskTab.TODAYS_PLAN) 0 else 1
             TabRow(
                 selectedTabIndex = tabIndex,
@@ -99,7 +97,6 @@ fun TasksScreen(
                 )
             }
 
-            // Task List
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
@@ -113,7 +110,6 @@ fun TasksScreen(
             }
         }
 
-        // Floating Action Pill (+ AddTask)
         ExtendedFloatingActionButton(
             onClick = { showAddDialog = true },
             containerColor = PillDark,
